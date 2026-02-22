@@ -1,0 +1,397 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>WAVERIDER · Urge Game</title>
+<style>
+/* === Body & container === */
+body {
+  margin:0;
+  padding:0;
+  font-family:'Segoe UI', sans-serif;
+  background: linear-gradient(135deg,#0b1721,#1a2f3a);
+  display:flex;
+  justify-content:center;
+  align-items:center;
+  min-height:100vh;
+}
+.game-container {
+  width:100%;
+  max-width:500px;
+  background: rgba(18,30,36,0.95);
+  padding:25px 20px;
+  border-radius:48px;
+  backdrop-filter:blur(8px);
+  border:2px solid #3b5563;
+  box-shadow: 0 15px 25px rgba(0,0,0,0.5), inset 0 0 0 1px rgba(255,255,255,0.05);
+}
+
+/* === Stats === */
+.stats-row {
+  display:flex;
+  justify-content:space-between;
+  margin-bottom:20px;
+  color:#dbe9f0;
+  flex-wrap:wrap;
+  gap:8px;
+}
+.stat-badge {
+  background:#0d262f;
+  padding:8px 16px;
+  border-radius:40px;
+  font-weight:600;
+  box-shadow:0 4px 0 #09202a;
+}
+
+/* === Wave bar === */
+.wave-bar-bg {
+  background:#0b1d25;
+  height:36px;
+  border-radius:30px;
+  overflow:hidden;
+  margin:12px 0;
+  border:2px solid #2b7285;
+  box-shadow: inset 0 3px 5px #020a0e;
+}
+.wave-fill {
+  height:100%;
+  width:0%;
+  background: linear-gradient(90deg,#61c0d9,#a1e6f0,#61c0d9);
+  transition: width 0.3s;
+  border-radius:30px;
+  box-shadow:0 0 15px #61c0d9;
+}
+
+/* === Timer === */
+.timer {
+  font-size:2.2rem;
+  font-weight:800;
+  font-family:monospace;
+  color:#f2ffb0;
+  text-align:center;
+  margin-bottom:20px;
+  padding:8px 12px;
+  background:#08212b;
+  border-radius:40px;
+  border:2px solid #3899ad;
+  text-shadow: 0 0 8px yellow;
+}
+
+/* === Task card === */
+.task-card {
+  background:#1f404b;
+  padding:22px 16px;
+  border-radius:36px;
+  margin:15px 0;
+  color:#e2fdff;
+  text-align:center;
+  box-shadow: 0 6px 0 #0b2a30, inset 0 -2px 5px #afe6f0;
+}
+#taskName {
+  font-size:1.8rem;
+  font-weight:700;
+  color:#fae172;
+  text-shadow:0 2px 0 #984f1c;
+  margin-bottom:10px;
+}
+#taskDescription {
+  font-size:1.2rem;
+  background:#173d47;
+  padding:8px 12px;
+  border-radius:40px;
+  margin-top:5px;
+}
+
+/* === Buttons === */
+.action-buttons {
+  display:flex;
+  justify-content:center;
+  gap:12px;
+  flex-wrap:wrap;
+  margin:20px 0;
+}
+.btn {
+  padding:14px 20px;
+  border-radius:60px;
+  font-weight:600;
+  border:none;
+  cursor:pointer;
+  flex:1 1 140px;
+  min-width:140px;
+  box-shadow:0 5px 0 rgba(0,0,0,0.3);
+  transition:all 0.1s linear;
+}
+.btn:active { transform:translateY(4px); box-shadow:0 2px 0 rgba(0,0,0,0.2);}
+.btn-wave { background:#edfff9; color:#0b2f36; border:2px solid #c8f5ff; }
+.btn-task { background:#feedb7; color:#1d3d42; border:2px solid #ffd966; }
+.btn-slip { background:#ffb0a0; color:#2f2828; border:2px solid #ff8787; }
+
+/* === Reward popup === */
+.reward-popup {
+  position:fixed;
+  top:50%;
+  left:50%;
+  transform:translate(-50%,-50%) scale(0);
+  background:#1c643b;
+  color:#f9ffb0;
+  padding:24px 32px;
+  border-radius:60px;
+  text-align:center;
+  font-size:1.5rem;
+  z-index:999;
+  transition:transform 0.6s ease-out;
+  box-shadow:0 12px 25px rgba(0,0,0,0.5);
+}
+.reward-popup.show { transform:translate(-50%,-50%) scale(1); }
+
+/* === Responsive tweaks === */
+@media(max-width:400px){
+  .btn{flex:1 1 100%; min-width:0;}
+  .stats-row{flex-direction:column; gap:6px;}
+}
+</style>
+</head>
+<body>
+
+<div class="game-container">
+  <div class="stats-row">
+    <div class="stat-badge">Points: <span id="pointsDisplay">0</span></div>
+    <div class="stat-badge">Streak: <span id="streakDisplay">0</span></div>
+  </div>
+
+  <div class="wave-bar-bg"><div class="wave-fill" id="waveFill"></div></div>
+  <div class="timer" id="countdownTimer">10:00</div>
+
+  <div class="task-card">
+    <div id="taskName">Task Name</div>
+    <div id="taskDescription">Task description goes here</div>
+  </div>
+
+  <div class="action-buttons">
+    <button class="btn btn-wave" id="waveBtn">🌊 I HAVE AN URGE</button>
+    <button class="btn btn-task" id="taskDoneBtn">✅ TASK DONE</button>
+    <button class="btn btn-slip" id="slipBtn">😞 I SLIPPED</button>
+  </div>
+</div>
+
+<div class="reward-popup" id="rewardPopup">🎉 Reward! 🎉</div>
+
+<audio id="celebrationSound" src="celebration.mp3"></audio>
+<audio id="slipSound" src="fail.mp3"></audio>
+
+<script>
+// --- State ---
+let points=0, streak=0, waveActive=false, countdownInterval=null, waveEndTime=0;
+let earnedRewards=[];
+const tasks=[
+{ name:"Push-ups", description:"Do 10 slow push-ups" },
+{ name:"Squats", description:"Do 15 squats" },
+{ name:"Stretch", description:"Touch your toes for 30s" },
+{ name:"Deep Breaths", description:"Take 10 deep breaths" },
+{ name:"Jumping Jacks", description:"Do 20 jumping jacks" },
+{ name:"Hop on one foot", description:"Hop 10 times on one foot" },
+{ name:"Name Colors", description:"Name 5 blue things around you" },
+{ name:"Clap Pattern", description:"Clap 3 times, snap 4 times" },
+{ name:"Silly Face", description:"Make a funny face in the mirror" },
+{ name:"Count Backwards", description:"Count down from 50 to 40" },
+{ name:"Mind Tap", description:"Tap forehead, chin, shoulders x10" },
+{ name:"Shoulder Shrugs", description:"Do 15 shoulder shrugs" },
+{ name:"Neck Rolls", description:"Roll your neck slowly 5 times" },
+{ name:"Wiggle Dance", description:"Shake arms & legs for 10s" },
+{ name:"Sing a Song", description:"Sing your favorite tune for 20s" },
+{ name:"Write a Word", description:"Write one positive word on paper" },
+{ name:"Finger Taps", description:"Tap each finger to thumb 5 times" },
+{ name:"Step Outside", description:"Walk outside for 1 minute" },
+{ name:"Drink Water", description:"Drink a full glass of water" },
+{ name:"Smile", description:"Smile at yourself in mirror 10s" },
+{ name:"Imaginary High Five", description:"Give yourself 5 high fives" },
+{ name:"Balance on one foot", description:"Try 20s on one foot" },
+{ name:"Shadow Boxing", description:"Throw 10 shadow punches" },
+{ name:"Stretch Arms", description:"Stretch arms above head 10s" },
+{ name:"Meditation", description:"Close eyes, focus on breathing 1 min" },
+{ name:"Toe Wiggle", description:"Wiggle toes for 15s" },
+{ name:"Neck Stretch", description:"Tilt head left-right 5 times" },
+{ name:"Hand Squeeze", description:"Squeeze hands 10 times" },
+{ name:"Jump Up", description:"Jump up 10 times" },
+{ name:"Count Objects", description:"Count 5 objects around you" },
+{ name:"Dance Move", description:"Do a silly dance for 10s" },
+{ name:"Stretch Legs", description:"Stretch each leg 10s" },
+{ name:"Write a Note", description:"Write one thing you're grateful for" },
+{ name:"Shoulder Rolls", description:"Roll shoulders forward/back 5 times" },
+{ name:"Shake Head", description:"Shake head left-right 10 times" },
+{ name:"Breathe Slowly", description:"Inhale 4s, exhale 6s x5" },
+{ name:"High Knees", description:"Do high knees for 15 counts" },
+{ name:"Calf Raises", description:"Do 15 calf raises" },
+{ name:"Finger Stretch", description:"Stretch fingers 10s" },
+{ name:"Tap Feet", description:"Tap each foot 10 times" },
+{ name:"Imagine Favorite Place", description:"Visualize a calm place 30s" },
+{ name:"Hug Yourself", description:"Give yourself a hug for 10s" },
+{ name:"Neck Massage", description:"Massage your neck gently 15s" },
+{ name:"Roll Shoulders", description:"Roll both shoulders 10 times" },
+{ name:"Draw Something", description:"Draw a simple doodle" },
+{ name:"Count Backwards 20", description:"Count from 20 to 0" },
+{ name:"Shake Hands", description:"Shake hands with air 5 times" },
+{ name:"Finger Snap", description:"Snap fingers 10 times" },
+{ name:"Pat Head", description:"Pat head and rub belly 5 times" },
+{ name:"Jump in Place", description:"Jump for 15 seconds" },
+{ name:"Read a Line", description:"Read one line from a book" },
+{ name:"Say Tongue Twister", description:"Try one tongue twister" },
+{ name:"Stretch Side", description:"Stretch to each side 10s" },
+{ name:"Walk Around Room", description:"Walk for 1 minute" },
+{ name:"Shake Arms", description:"Shake arms for 10s" },
+{ name:"Say Something Nice", description:"Say one kind thing aloud" },
+{ name:"Finger Taps Fast", description:"Tap fingers quickly 10x" },
+{ name:"Touch Ears", description:"Touch both ears 10 times" },
+{ name:"Close Eyes & Count", description:"Count to 20 slowly with eyes closed" },
+{ name:"Make a Face", description:"Make a silly face for 5s" },
+{ name:"Stretch Back", description:"Lean forward gently 10s" },
+{ name:"March in Place", description:"March in place 20 counts" },
+{ name:"Imagine a Story", description:"Think of a 1-sentence story" },
+{ name:"Pat Shoulders", description:"Pat shoulders 10 times" },
+{ name:"Hand Circles", description:"Make circles with hands 10x" },
+{ name:"Imagine Something Funny", description:"Think of something funny 20s" },
+{ name:"Count Colors", description:"Name 5 red things around" },
+{ name:"Jump Sideways", description:"Jump side-to-side 10x" },
+{ name:"Wave Hands", description:"Wave hands in the air 10x" },
+{ name:"Blink Fast", description:"Blink rapidly 10x" },
+{ name:"Snap & Clap", description:"Snap 3x then clap 3x" },
+{ name:"Pretend Laugh", description:"Fake laugh 10s" },
+{ name:"Draw Circle", description:"Draw a circle in the air" },
+{ name:"Touch Toes", description:"Touch toes 10x" },
+{ name:"Stretch Fingers", description:"Stretch fingers 10x" },
+{ name:"Tap Head", description:"Tap head 10x" },
+{ name:"Roll Eyes", description:"Roll eyes 5 times" },
+{ name:"Breathe Deeply", description:"Inhale 5s, exhale 5s x5" },
+{ name:"Wiggle Ears", description:"Wiggle ears 10x" },
+{ name:"Smile Loudly", description:"Smile for 5 seconds" },
+{ name:"Pretend Jump Rope", description:"Jump rope imaginary 15x" },
+{ name:"Balance On Toes", description:"Stand on toes 10s" },
+{ name:"Touch Shoulders", description:"Touch both shoulders 10x" },
+{ name:"Imitate Animal", description:"Mimic your favorite animal 10s" },
+{ name:"Clap Hands", description:"Clap hands 10x" },
+{ name:"Hug Air", description:"Hug the air for 10s" },
+{ name:"Write Word", description:"Write one motivational word" },
+{ name:"Thumb Circles", description:"Rotate thumbs 10x" },
+{ name:"Leg Stretch", description:"Stretch legs 10s" },
+{ name:"Shoulder Tap", description:"Tap shoulders 10x" },
+{ name:"Finger Wave", description:"Wave fingers 10x" },
+{ name:"Imagine Dance", description:"Pretend to dance 10s" },
+{ name:"Balance Book", description:"Balance a book on your head 10s" },
+{ name:"Pat Belly", description:"Pat belly 10x" },
+{ name:"Spin Around", description:"Spin slowly 3 times" },
+{ name:"Smile at Yourself", description:"Smile at yourself for 10s" },
+{ name:"Deep Knee Bend", description:"Bend knees slowly 5x" },
+{ name:"Light Jog", description:"Jog in place 30s" },
+{ name:"Cross Arms", description:"Cross and uncross arms 5x" },
+{ name:"Imagine Favorite Food", description:"Think of favorite meal 15s" },
+{ name:"Wiggle Nose", description:"Wiggle nose 10x" }
+];
+const rewards=[
+"🌟 Golden Badge","🎁 Mystery Box","🍀 Lucky Coin","🏆 Trophy","💎 Gemstone","🍫 Chocolate Treat","🎨 Paint Kit","🎵 Song Unlock",
+"🎮 Game Skin","📚 Ebook","🧩 Puzzle","🍹 Drink Treat","🎬 Mini Movie","🎤 Karaoke Song","🎶 Music Track","🏅 Medal","💌 Compliment Card","🪁 Kite","🛋️ Cozy Pillow","🕹️ Retro Game","🖌️ Drawing Brush","🍩 Donut","☕ Coffee Treat","🌈 Rainbow Badge",
+"✨ Magic Star","🎉 Party Horn","🥳 Celebration Hat","📷 Fun Photo","🍕 Pizza Slice","🛒 Shopping Voucher","🧸 Teddy Bear","🛶 Mini Boat","🪄 Magic Wand","🎯 Dart Game","💼 Briefcase Sticker","🏄 Surfboard Badge","🎹 Piano Key","🎺 Trumpet Badge","📖 Journal","🍎 Apple Reward","🌻 Sunflower Badge","🦄 Unicorn","🏀 Basketball","⚽ Soccer Ball",
+"🏓 Ping Pong Badge","🎲 Dice Roll","🎻 Violin Note","🥁 Drum Beat","🎯 Target Badge","🧩 Puzzle Piece","🎬 Mini Clip","💡 Idea Light","🖍️ Crayon","📌 Pin Badge","🧪 Potion Bottle","🍀 Clover","🎨 Palette","🧸 Bear Sticker","🛹 Skateboard","🪅 Pinata","🎈 Balloon","🎤 Mic Badge","🎶 Music Note","🖼️ Mini Poster","🧵 Thread","🛎️ Bell","🏆 Cup","🧩 Brain Game","🎹 Piano Badge","🎺 Trumpet Note","🖊️ Pen","📜 Scroll","🍿 Popcorn","🛋️ Cushion","🪁 Kite Badge","🎯 Bullseye","🎲 Dice Badge","🧩 Jigsaw","🖌️ Paintbrush","🎸 Guitar","🪕 Banjo","🥁 Drum Stick","🛴 Scooter","🪅 Party Popper","🧃 Juice","🍦 Ice Cream","🏵️ Medal","🎖️ Ribbon","🎮 Gamepad","🛹 Skate Badge","🖼️ Art Poster","🎷 Saxophone","🎤 Microphone","🎯 Archery Target","🧩 Puzzle Badge","📷 Camera","🖌️ Sketch","🎹 Keyboard","🏆 Trophy Badge","🎶 Tune","🎲 Dice Set","🎨 Canvas","🍩 Donut Badge","🥤 Soda Drink","🪁 Mini Kite","🛴 Scooter Badge","🛎️ Bell Badge","🎈 Balloon Badge","🧸 Plush Toy","🍫 Chocolate Bar","🎵 Melody","🖍️ Marker","🪄 Magic Stick","🎬 Clip Badge","💌 Card Badge"
+];
+
+// --- DOM ---
+const pointsEl=document.getElementById('pointsDisplay');
+const streakEl=document.getElementById('streakDisplay');
+const waveFill=document.getElementById('waveFill');
+const timerEl=document.getElementById('countdownTimer');
+const taskNameEl=document.getElementById('taskName');
+const taskDescEl=document.getElementById('taskDescription');
+const rewardPopup=document.getElementById('rewardPopup');
+const celebrationSound=document.getElementById('celebrationSound');
+const slipSound=document.getElementById('slipSound');
+
+function pickRandomTask(){
+  const t=tasks[Math.floor(Math.random()*tasks.length)];
+  taskNameEl.innerText=t.name;
+  taskDescEl.innerText=t.description;
+}
+
+// --- Wave Logic ---
+function startWave(){
+  if(waveActive) return;
+  waveActive=true;
+  pickRandomTask();
+  const duration=10*60*1000; // 10 minutes
+  waveEndTime=Date.now()+duration;
+  if(countdownInterval) clearInterval(countdownInterval);
+  countdownInterval=setInterval(updateCountdown,1000);
+  waveFill.style.width='100%';
+}
+
+function updateCountdown(){
+  const now=Date.now();
+  const remaining=Math.max(0,waveEndTime-now);
+  const mins=Math.floor(remaining/60000);
+  const secs=Math.floor((remaining%60000)/1000);
+  timerEl.innerText=`${mins.toString().padStart(2,'0')}:${secs.toString().padStart(2,'0')}`;
+  const percent=(remaining/(10*60*1000))*100;
+  waveFill.style.width=percent+'%';
+  if(remaining<=0){
+    waveActive=false;
+    clearInterval(countdownInterval);
+    points+=20;
+    streak+=1;
+    pointsEl.innerText=points;
+    streakEl.innerText=streak;
+    showReward();
+  }
+}
+
+function completeTask(){
+  if(!waveActive) return;
+  points+=5;
+  streak+=1;
+  pickRandomTask();
+  pointsEl.innerText=points;
+  streakEl.innerText=streak;
+}
+
+function slip(){
+  if(!waveActive) return;
+  waveActive=false;
+  clearInterval(countdownInterval);
+  waveFill.style.width='0%';
+  points=Math.max(0,points-10);
+  streak=0;
+  removeLastReward();
+  slipSound.play();
+  pointsEl.innerText=points;
+  streakEl.innerText=streak;
+}
+
+// --- Rewards ---
+function showReward(){
+  const reward=rewards[Math.floor(Math.random()*rewards.length)];
+  earnedRewards.push(reward);
+  rewardPopup.innerText=`🎉 You earned: ${reward} 🎉`;
+  rewardPopup.classList.add('show');
+  celebrationSound.play();
+  setTimeout(()=>{rewardPopup.classList.remove('show');},4000);
+}
+
+function removeLastReward(){
+  if(earnedRewards.length>0){
+    const lost=earnedRewards.pop();
+    rewardPopup.innerText=`😢 You lost: ${lost}`;
+    rewardPopup.classList.add('show');
+    setTimeout(()=>{rewardPopup.classList.remove('show');},4000);
+  }
+}
+
+// --- Event Listeners ---
+document.getElementById('waveBtn').addEventListener('click',startWave);
+document.getElementById('taskDoneBtn').addEventListener('click',completeTask);
+document.getElementById('slipBtn').addEventListener('click',slip);
+
+// Initialize
+pointsEl.innerText=points;
+streakEl.innerText=streak;
+pickRandomTask();
+</script>
+</body>
+</html>
