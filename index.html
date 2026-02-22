@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -172,6 +173,7 @@ body {
     <button class="btn btn-wave" id="waveBtn">🌊 I HAVE AN URGE</button>
     <button class="btn btn-task" id="taskDoneBtn">✅ TASK DONE</button>
     <button class="btn btn-slip" id="slipBtn">😞 I SLIPPED</button>
+    <button class="btn btn-task" id="viewProtocolBtn">📜 Daily Protocol</button>
   </div>
 </div>
 
@@ -384,13 +386,18 @@ function removeLastReward(){
 }
 
 // --- Event Listeners ---
-document.getElementById('waveBtn').addEventListener('click',startWave);
-document.getElementById('taskDoneBtn').addEventListener('click',completeTask);
-document.getElementById('slipBtn').addEventListener('click',slip);
+document.getElementById('waveBtn').addEventListener('click', startWave);
+document.getElementById('taskDoneBtn').addEventListener('click', completeTask);
+document.getElementById('slipBtn').addEventListener('click', slip);
+
+// --- Open Daily Protocol e-card ---
+document.getElementById('viewProtocolBtn').addEventListener('click', () => {
+  window.open('urge_protocol.html', '_blank'); // Open the e-card in new tab
+});
 
 // Initialize
-pointsEl.innerText=points;
-streakEl.innerText=streak;
+pointsEl.innerText = points;
+streakEl.innerText = streak;
 pickRandomTask();
 </script>
 </body>
